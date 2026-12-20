@@ -11,6 +11,11 @@ import { portalRibbonHtml } from "@/lib/portal-nav";
 
 export const dynamic = "force-dynamic";
 
+// The course is a page of its own (not inside the app's layout), so it names the D-X icons itself.
+const ICON_LINKS =
+  '<link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/icon.png" type="image/png" sizes="512x512">' +
+  '<link rel="apple-touch-icon" href="/apple-icon.png"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#1a3c35">';
+
 export async function GET() {
   const user = await currentCourseUser();
   if (!user) redirect("/learn/join");
@@ -22,7 +27,7 @@ export async function GET() {
     angel && !angel.archivedAt ? portalRibbonHtml({ name: angel.name, partner: user.role === "ADMIN", showLinks: !!angel.onboardedAt, active: "/learn" }) : "";
   const html = buildCoursePage(COURSE_TEMPLATE, COURSE_LOGO, { id: user.id, name: user.name, ribbon: !!ribbon }, ribbon);
   return new Response(
-    `<!doctype html>\n<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">\n${html}\n</html>`,
+    `<!doctype html>\n<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">${ICON_LINKS}\n${html}\n</html>`,
     {
       headers: { "content-type": "text/html; charset=utf-8", "cache-control": "private, no-store" },
     },
