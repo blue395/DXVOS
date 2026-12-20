@@ -13,8 +13,8 @@ export const dynamic = "force-dynamic";
 
 // The course is a page of its own (not inside the app's layout), so it names the D-X icons itself.
 const ICON_LINKS =
-  '<link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/icon.png" type="image/png" sizes="512x512">' +
-  '<link rel="apple-touch-icon" href="/apple-icon.png"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#1a3c35">';
+  '<link rel="icon" href="/favicon.ico?v=dx1" sizes="48x48"><link rel="icon" href="/icon.png?v=dx1" type="image/png" sizes="512x512">' +
+  '<link rel="apple-touch-icon" href="/apple-icon.png?v=dx1"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#1a3c35">';
 
 export async function GET() {
   const user = await currentCourseUser();
