@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { SubmissionSchema, formTimingOk, founderFirstName, founderTemplateKey, matchExistingVenture, submissionLimitError } from "./founder-intake";
+import {
+  SubmissionSchema,
+  formTimingOk,
+  founderFirstName,
+  founderTemplateKey,
+  matchExistingVenture,
+  raiseInPounds,
+  submissionLimitError,
+  webAddress,
+} from "./founder-intake";
 
 const valid = {
   companyName: "Acme Health",
@@ -25,7 +34,7 @@ describe("founder submission form", () => {
     expect(r.success).toBe(true);
     expect(r.data).toMatchObject({ email: "jane@acme.com", raiseAmountGbp: 250000, linkedinUrl: null, diversityThemes: ["Female Founder"] });
   });
-  it("keeps an \"Other\" answer in the founder's own words", () => {
+  it('keeps an "Other" answer in the founder\'s own words', () => {
     const r = SubmissionSchema.parse({ ...valid, diversityThemes: ["Experienced Care", "Other"], diversityOther: "  Refugee " });
     expect(r.diversityThemes).toEqual(["Experienced Care", "Refugee"]);
     expect(r).not.toHaveProperty("diversityOther");
@@ -84,5 +93,27 @@ describe("founder submission rules", () => {
   it("answers declines with the decline template", () => {
     expect(founderTemplateKey("PASSED")).toBe("founder-decline");
     expect(founderTemplateKey("PARTNER_REVIEW")).toBe("founder-progress");
+  });
+});
+
+describe("answers as founders really type them", () => {
+  it("adds https:// to a bare web address and treats 'n/a' as blank", () => {
+    expect(webAddress(" www.acme.com ")).toBe("https://www.acme.com");
+    expect(webAddress("linkedin.com/in/amara")).toBe("https://linkedin.com/in/amara");
+    expect(webAddress("http://acme.com")).toBe("http://acme.com");
+    expect(webAddress("N/A")).toBe("");
+  });
+
+  it("reads a raise written with £, commas, k or m", () => {
+    for (const [typed, pounds] of [
+      ["250,000", 250_000],
+      ["£250k", 250_000],
+      ["1.5m", 1_500_000],
+      ["GBP 300000", 300_000],
+      ["£2 million", 2_000_000],
+    ] as const) {
+      expect(raiseInPounds(typed)).toBe(pounds);
+    }
+    expect(raiseInPounds("250-300k")).toBe("250-300k");
   });
 });

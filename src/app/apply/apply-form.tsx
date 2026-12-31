@@ -15,11 +15,18 @@ import { completeFounderSubmission, startFounderSubmission } from "./actions";
 
 const HEARD_FROM = ["DXV website", "LinkedIn", "An event", "A founder recommended DXV", "An angel recommended DXV", "An accelerator or programme", "Other"];
 
+const TRAP_FIELD = "dxv_leave_blank";
 type Step = "idle" | "checking" | "uploading" | "filing" | "done";
 const pillClass =
   "flex cursor-pointer items-center gap-1.5 rounded-full border border-dxv-green/25 px-3 py-1 text-sm has-[:checked]:border-dxv-green has-[:checked]:bg-dxv-green has-[:checked]:text-white";
 
-const STEP_LABEL: Record<Step, string> = { idle: "", checking: "Checking your details…", uploading: "Uploading your deck…", filing: "Filing your application…", done: "" };
+const STEP_LABEL: Record<Step, string> = {
+  idle: "",
+  checking: "Checking your details…",
+  uploading: "Uploading your deck…",
+  filing: "Filing your application…",
+  done: "",
+};
 
 export function ApplyForm({ formToken, diversityOptions, sectorOptions }: { formToken: string; diversityOptions: string[]; sectorOptions: readonly string[] }) {
   const [step, setStep] = useState<Step>("idle");
@@ -32,8 +39,7 @@ export function ApplyForm({ formToken, diversityOptions, sectorOptions }: { form
       <div role="status" className="space-y-3 rounded-lg bg-dxv-green/[0.06] p-5">
         <p className="text-lg font-semibold text-dxv-green">Thank you: we&apos;ve received {company || "your application"}.</p>
         <p className="text-black/70">
-          We&apos;ve sent a confirmation to your email. The team reviews every application against our criteria, and we&apos;ll be in touch with an
-          update.
+          We&apos;ve sent a confirmation to your email. The team reviews every application against our criteria, and we&apos;ll be in touch with an update.
         </p>
       </div>
     );
@@ -54,7 +60,7 @@ export function ApplyForm({ formToken, diversityOptions, sectorOptions }: { form
       pitch: String(f.get("pitch") ?? ""),
       sector: String(f.get("sector") ?? "") as Sector,
       companyStage: String(f.get("companyStage") ?? "") as (typeof COMPANY_STAGES)[number],
-      raiseAmountGbp: String(f.get("raiseAmountGbp") ?? "").replace(/[£,\s]/g, ""),
+      raiseAmountGbp: String(f.get("raiseAmountGbp") ?? ""),
       website: String(f.get("website") ?? ""),
       linkedinUrl: String(f.get("linkedinUrl") ?? ""),
       heardFrom: String(f.get("heardFrom") ?? ""),
@@ -65,7 +71,7 @@ export function ApplyForm({ formToken, diversityOptions, sectorOptions }: { form
       fileName: file.name,
       fileSize: file.size,
       formToken,
-      trap: String(f.get("company_url") ?? ""),
+      trap: String(f.get(TRAP_FIELD) ?? ""),
     };
     try {
       setStep("checking");
@@ -86,7 +92,11 @@ export function ApplyForm({ formToken, diversityOptions, sectorOptions }: { form
       setStep("done");
     } catch (e) {
       setStep("idle");
-      setError(e instanceof Error && e.message.startsWith("Upload failed") ? "Your deck didn't upload. Please check your connection and try again." : actionErrorMessage(e));
+      setError(
+        e instanceof Error && e.message.startsWith("Upload failed")
+          ? "Your deck didn't upload. Please check your connection and try again."
+          : actionErrorMessage(e),
+      );
     }
   }
 
@@ -100,9 +110,10 @@ export function ApplyForm({ formToken, diversityOptions, sectorOptions }: { form
     >
       {/* Hidden from people; bots fill it in. */}
       <div aria-hidden className="absolute -left-[9999px] h-px w-px overflow-hidden">
+        {/* A meaningless name and label, so browser autofill and password managers leave it alone. */}
         <label>
-          Company URL
-          <input name="company_url" tabIndex={-1} autoComplete="off" />
+          Leave this empty
+          <input name={TRAP_FIELD} tabIndex={-1} autoComplete="off" data-1p-ignore data-lpignore="true" data-form-type="other" />
         </label>
       </div>
 
@@ -118,11 +129,18 @@ export function ApplyForm({ formToken, diversityOptions, sectorOptions }: { form
           <input name="email" type="email" required autoComplete="email" className={inputClass} />
         </Field>
         <Field label="Website">
-          <input name="website" type="url" placeholder="https://" className={inputClass} />
+          <input name="website" inputMode="url" autoCapitalize="none" placeholder="www.yourcompany.com" className={inputClass} />
         </Field>
         <div className="sm:col-span-2">
           <Field label="What does the company do, in one line?" required>
-            <input name="pitch" required minLength={10} maxLength={200} placeholder="e.g. Repeat-prescription software for independent UK pharmacies" className={inputClass} />
+            <input
+              name="pitch"
+              required
+              minLength={10}
+              maxLength={200}
+              placeholder="e.g. Repeat-prescription software for independent UK pharmacies"
+              className={inputClass}
+            />
           </Field>
         </div>
         <Field label="Sector" required>
@@ -144,10 +162,10 @@ export function ApplyForm({ formToken, diversityOptions, sectorOptions }: { form
           </select>
         </Field>
         <Field label="How much are you raising? (£)" required>
-          <input name="raiseAmountGbp" required inputMode="numeric" placeholder="e.g. 250,000" className={inputClass} />
+          <input name="raiseAmountGbp" required inputMode="numeric" placeholder="e.g. 250,000 or 250k" className={inputClass} />
         </Field>
         <Field label="LinkedIn (founder or company)">
-          <input name="linkedinUrl" type="url" placeholder="https://www.linkedin.com/…" className={inputClass} />
+          <input name="linkedinUrl" inputMode="url" autoCapitalize="none" placeholder="linkedin.com/in/…" className={inputClass} />
         </Field>
         <Field label="How did you hear about DXV?">
           <select name="heardFrom" defaultValue="" className={inputClass}>
@@ -168,7 +186,7 @@ export function ApplyForm({ formToken, diversityOptions, sectorOptions }: { form
           required
           className="block w-full rounded-md border border-dashed border-dxv-green/40 bg-dxv-green/[0.03] p-4 text-sm file:mr-3 file:rounded-md file:border-0 file:bg-dxv-green file:px-3 file:py-1.5 file:text-white"
         />
-        <p className="text-xs text-black/55">PDF, up to 20 MB.</p>
+        <p className="text-xs text-black/55">PDF, up to 20 MB. If yours is bigger, export it as a smaller PDF or email it to angels@diversityx.vc.</p>
       </fieldset>
 
       <fieldset className="space-y-2 rounded-lg border border-black/10 p-4" disabled={busy}>
@@ -201,9 +219,9 @@ export function ApplyForm({ formToken, diversityOptions, sectorOptions }: { form
 
       <fieldset className="space-y-3" disabled={busy}>
         <p className="text-xs text-black/60">
-          How we use your details: DXV uses the information and deck you share to assess your application, to keep in touch about it, and to learn
-          from our dealflow. Your deck is shared only with the DXV team and, if your company progresses, with DXV&apos;s certified angel members. We
-          keep applications on file, and you can ask us to update or delete your details by emailing {PRIVACY_EMAIL}. Our{" "}
+          How we use your details: DXV uses the information and deck you share to assess your application, to keep in touch about it, and to learn from our
+          dealflow. Your deck is shared only with the DXV team and, if your company progresses, with DXV&apos;s certified angel members. We keep applications on
+          file, and you can ask us to update or delete your details by emailing {PRIVACY_EMAIL}. Our{" "}
           <a href={PRIVACY_NOTICE_URL} target="_blank" rel="noopener noreferrer" className="text-dxv-green underline">
             privacy notice
           </a>{" "}
