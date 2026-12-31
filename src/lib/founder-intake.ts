@@ -17,8 +17,28 @@ const optional = (max: number) =>
     .optional();
 /** Names go into emails DXV sends, so no web addresses or link markup in them. */
 const noLinks = (schema: z.ZodString, message: string) => schema.refine((s) => !/:\/\/|www\.|[[\]<>]/i.test(s), message);
+
+/** "www.acme.com" → "https://www.acme.com"; "n/a" or "none" → blank. Founders rarely type https://. */
+export function webAddress(typed: unknown): unknown {
+  if (typeof typed !== "string") return typed;
+  const s = typed.trim();
+  if (/^(n\/?a|none|no|-+)$/i.test(s)) return "";
+  return !s || /^[a-z]+:\/\//i.test(s) ? s : `https://${s}`;
+}
 const url = (label: string) =>
-  optional(300).refine((s) => !s || /^https?:\/\/[^\s.]+\.[^\s]+$/i.test(s), `${label} should be a full web address, starting https://`);
+  z.preprocess(
+    webAddress,
+    optional(300).refine((s) => !s || /^https?:\/\/[^\s./@]+\.[^\s]+$/i.test(s), `${label} doesn't look like a web address (for example www.yourcompany.com)`),
+  );
+
+/** The raise as founders type it: "£250,000", "250k", "£1.5m", "GBP 300000". Anything else is left for the form to refuse. */
+export function raiseInPounds(typed: unknown): unknown {
+  if (typeof typed !== "string") return typed;
+  const m = /^(?:£|gbp)?(\d+(?:\.\d+)?)(k|m|thousand|million)?(?:gbp)?$/i.exec(typed.replace(/[,\s]/g, ""));
+  if (!m) return typed;
+  const unit = (m[2] ?? "").toLowerCase();
+  return Math.round(Number(m[1]) * (unit.startsWith("m") ? 1_000_000 : unit ? 1_000 : 1));
+}
 
 export const SubmissionSchema = z
   .object({
@@ -28,21 +48,28 @@ export const SubmissionSchema = z
     pitch: text(200).min(10, "Describe what the company does in one line"),
     sector: z.enum(SECTORS, { message: "Choose your sector" }),
     companyStage: z.enum(COMPANY_STAGES, { message: "Choose your stage" }),
-    raiseAmountGbp: z.coerce
-      .number({ message: "Add how much you're raising (in £)" })
-      .int("Use whole pounds")
-      .min(1, "Add how much you're raising (in £)")
-      .max(100_000_000, "That raise looks too big: check the number"),
+    raiseAmountGbp: z.preprocess(
+      raiseInPounds,
+      z.coerce
+        .number({ message: "Add how much you're raising as one figure in pounds, for example 250000 or 250k" })
+        .int("Use whole pounds")
+        .min(1, "Add how much you're raising (in £)")
+        .max(100_000_000, "That raise looks too big: check the number"),
+    ),
     website: url("Website"),
     linkedinUrl: url("LinkedIn"),
     heardFrom: optional(120),
     diversityThemes: z.array(z.string().trim().max(60)).max(14).default([]),
     // "Other": the founder's own words, kept as one more theme.
-    diversityOther: z.string().trim().max(60, "Keep your \"Other\" answer to 60 characters").optional(),
+    diversityOther: z.string().trim().max(60, 'Keep your "Other" answer to 60 characters').optional(),
     privacyConsent: z.literal(true, { message: "Please agree to how we'll use your details" }),
     diversityConsent: z.boolean().default(false),
     fileName: text(255).refine((n) => /\.pdf$/i.test(n), "Upload your deck as a PDF"),
-    fileSize: z.number().int().positive().max(20 * 1024 * 1024, "Decks must be 20 MB or smaller"),
+    fileSize: z
+      .number()
+      .int()
+      .positive()
+      .max(20 * 1024 * 1024, "Decks must be 20 MB or smaller"),
   })
   .transform(({ diversityOther, ...d }) => ({
     ...d,
@@ -74,7 +101,10 @@ export function formTimingOk(issuedAtMs: number, nowMs: number): boolean {
 
 /** "Jane Doe & John Smith" → "Jane". */
 export function founderFirstName(founderNames: string | null | undefined): string {
-  const first = (founderNames ?? "").split(/,|&|\band\b|\//i)[0]?.trim().split(/\s+/)[0];
+  const first = (founderNames ?? "")
+    .split(/,|&|\band\b|\//i)[0]
+    ?.trim()
+    .split(/\s+/)[0];
   return first || "there";
 }
 

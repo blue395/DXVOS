@@ -13,7 +13,8 @@ export function deckFileProblem(file: File): string | null {
 }
 
 export async function uploadDeckFile(target: UploadTarget, file: File): Promise<void> {
-  return uploadFile(target, file, "application/pdf");
+  // Some phones hand over a PDF with no file type, which storage would refuse.
+  return uploadFile(target, file.type ? file : new File([file], file.name, { type: "application/pdf" }), "application/pdf");
 }
 
 export async function uploadFile(target: UploadTarget, file: File, contentType: string): Promise<void> {
